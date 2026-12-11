@@ -730,28 +730,13 @@ export class PluginManager {
       return;
     }
 
-    const disablePlayerBots =
-      process.argv.includes("--disablePlayerBots") ||
-      process.env.DISABLE_PLAYER_BOTS === "1";
-
     let disabledCount = 0;
-    const filteredPluginFiles = pluginFiles.filter((pluginPath) => {
-      if (
-        disablePlayerBots &&
-        pluginPath.includes(path.sep + "bots" + path.sep) &&
-        pluginPath.endsWith("PlayerBots.plugin.js")
-      ) {
-        disabledCount++;
-        return false;
-      }
-      return true;
-    });
 
     // The exported name is only known after evaluation; filter by filename first.
     const scopedSettings: ScopedPluginSettings = new Map();
     const { switches, defaultEnabled } = PluginManager.loadPluginSwitches(scopedSettings);
     const switchFor = (name: string) => switches.get(normalizePluginName(name));
-    const enabledPluginFiles = filteredPluginFiles.filter((pluginPath) => {
+    const enabledPluginFiles = pluginFiles.filter((pluginPath) => {
       if (switchFor(pluginNameFromFile(pluginPath)) !== false) {
         return true;
       }
@@ -2698,6 +2683,8 @@ export class PluginManager {
     const combat = "../game/content/combat";
     const model = "../game/model";
     PluginManager.pluginCoreApi = Object.freeze({
+      Player: require("../game/entity/impl/player/Player").Player,
+      PlayerSession: require("../net/PlayerSession").PlayerSession,
       CrossFloor: require("../game/CrossFloor").CrossFloor,
       WorldConfigCatalog: require("./WorldConfigCatalog").WorldConfigCatalog,
       WorldConfigStore: require("../game/definition/WorldConfigStore").WorldConfigStore,
@@ -2757,12 +2744,16 @@ export class PluginManager {
       Item: require(`${model}/Item`).Item,
       Flag: require(`${model}/Flag`).Flag,
       Appearance: require(`${model}/Appearance`).Appearance,
+      // A bot account: its session with no client and its save (the bot frameworks spawn with these; Player is above).
+      BotPlayerSession: require("../net/BotPlayerSession").BotPlayerSession,
+      PlayerSave: require("../game/entity/impl/player/persistence/PlayerSave").PlayerSave,
       Direction: require(`${model}/Direction`).Direction,
       Equipment: require(`${model}/container/impl/Equipment`).Equipment,
       Bank: require(`${model}/container/impl/Bank`).Bank,
       Inventory: require(`${model}/container/impl/Inventory`).Inventory,
       PlayerStatus: require(`${model}/PlayerStatus`).PlayerStatus,
       Task: require("../game/task/Task").Task,
+      TaskType: require("../game/task/TaskType").TaskType,
       CountdownTask: require("../game/task/impl/CountdownTask").CountdownTask,
       ForceMovement: require(`${model}/ForceMovement`).ForceMovement,
       ForceMovementTask: require("../game/task/impl/ForceMovementTask").ForceMovementTask,
@@ -2802,6 +2793,7 @@ export class PluginManager {
       PolygonalBoundary: require(`${model}/PolygonalBoundary`).PolygonalBoundary,
       Area: require(`${model}/areas/Area`).Area,
       ServerPerf: require("../util/ServerPerf").ServerPerf,
+      AreaManager: require(`${model}/areas/AreaManager`).AreaManager,
       PluginPerf: Object.freeze({
         snapshot: (limit?: number) => PluginManager.getPluginPerformanceSnapshot(limit),
         reset: () => PluginManager.resetPluginPerformanceStats(),
@@ -2891,6 +2883,8 @@ export class PluginManager {
       releasePlayerControl: require("../net/NetworkBuilder").releasePlayerControl,
       endPlayerControl: require("../net/NetworkBuilder").endPlayerControl,
       dispatchClientMessages: require("../net/NetworkBuilder").dispatchClientMessages,
+      attachBotInput: require("../net/NetworkBuilder").attachBotInput,
+      dispatchClientMessagesNow: require("../net/NetworkBuilder").dispatchClientMessagesNow,
       connectHeadlessClient: require("../net/NetworkBuilder").connectHeadlessClient,
       CachePipeline: require("../game/cache/CachePipeline").CachePipeline,
       CacheIndexDat2: require("../game/cache/codec/rs/cache/CacheIndex").CacheIndexDat2,

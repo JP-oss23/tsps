@@ -209,7 +209,7 @@ Every plugin is on unless it exports `enabled: false` (VoiceChat does). world.js
 is logged as a warning:
 
 ```json
-"plugins": { "TutorialIsland": false, "VoiceChat": true }
+"plugins": { "PvpMode": false, "VoiceChat": true }
 ```
 
 The older `disabledPlugins` array still loads but is deprecated: when present, it alone
@@ -265,11 +265,11 @@ merge key by key. A live world can then change its XP rate or turn plugins on an
 update from main by fast-forward:
 
 ```json
-{ "experienceMultiplier": 10, "plugins": { "TutorialIsland": true } }
+{ "experienceMultiplier": 10, "plugins": { "TutorialIsland": false } }
 ```
 
-The bot population follows the same layering: `pluginConfig` `"PlayerBots:sites"` overrides
-bot-sites.json sites by id, property by property, and adds new ones (`plugins/bots/brain/Sites.PlayerBots.js`; docs/bot-combat-training.md).
+The bot population is `pluginConfig` `"Bots:population"`: bot plans and bot groups
+started at startup (docs/player-sdk.md).
 
 ## Conventions
 
@@ -281,7 +281,7 @@ bot-sites.json sites by id, property by property, and adds new ones (`plugins/bo
   constant and read/write through it; item `getMetaValue`/`setMetaValue` keys follow the
   same rule.
 - world.json `pluginConfig` keys are `<plugin name>:<camelCaseOption>`, the plugin's `name`
-  as registered (`TutorialIsland:allowSkip`, `PlayerBots:sites`). Read them with
+  as registered (`TutorialIsland:allowSkip`, `Bots:population`). Read them with
   `api.getPluginConfig(key, defaultValue)`, and give the key one constant. Every new
   `getPluginConfig` read must also be declared in the plugin's `config` export
   (tests/world-config-completeness.test.cjs fails on an undeclared key).

@@ -5,21 +5,39 @@ module.exports = function registerSessionTools(ctx) {
 
   tool(
     "login",
-    "Log a player in with no client attached, through the normal login (a new name creates the account with this password). They stay online until logout; drive them with the other tools. A new account's first-login screens (the character designer, the Ironman setup, an unstarted league tutorial) are skipped unless onboarding is \"show\": they hold every world click until answered.",
+    "Log a player in with no client attached, through the normal login (a new name creates the account with this password). They stay online until logout; drive them with the other tools. A new account's first-login screens (the character designer, Tutorial Island, the Ironman setup, an unstarted league tutorial) are skipped unless onboarding is \"show\": they hold every world click until answered.",
     {
       username: z.string().min(1).max(12),
       password: z.string().min(1).max(64),
       onboarding: z.enum(["skip", "show"]).default("skip")
-        .describe("skip: default look/no Ironman setup; skip only a league tutorial at initial stage 0 without rewards or unlocks; progressed tutorials and other UI remain; show: retain onboarding"),
+        .describe("skip: default look/no Ironman setup; an unstarted Tutorial Island ends at the world spawn with no starter kit; skip only a league tutorial at initial stage 0 without rewards or unlocks; progressed tutorials and other UI remain; show: retain onboarding"),
+      setup: z.record(z.any()).optional()
+        .describe("An account setup applied once logged in (the same format as run_script's setup): location, skills, items, worn items, bank, quests, varbits, attributes ..."),
     },
-    async ({ username, password, onboarding }) => {
+    async ({ username, password, onboarding, setup }) => {
       const { player: p, error } = await core.connectHeadlessClient(username, password);
       if (!p) throw new Error(error);
       await sleepTicks(1);
       core.PluginManager.emitCustomEvent("agent-mcp:normal-player", { player: p });
-      // "account:skip-onboarding" { player }: the first-login screens step aside (MakeOverMage, Ironman).
-      if (onboarding === "skip") core.PluginManager.emitCustomEvent("account:skip-onboarding", { player: p });
-      return { username: p.getUsername(), ...status(find(p.getUsername())) };
+      // "account:skip-onboarding" { player }: the first-login screens step aside (MakeOverMage, Tutorial Island, Ironman).
+      if (onboarding === "skip") {
+        const before = p.getLocation().clone();
+        core.PluginManager.emitCustomEvent("account:skip-onboarding", { player: p });
+        // Taken off Tutorial Island: the move is placed on the next tick, and a walk sent before it is dropped.
+        if (!p.getLocation().equals(before)) await sleepTicks(1);
+      }
+      let applied;
+      if (setup) {
+        const event = { action: "setup", username: p.getUsername(), setup };
+        core.PluginManager.emitCustomEvent("bots:control", event);
+        if (event.error) throw new Error(`Logged in, but the setup was refused: ${event.error}`);
+        applied = event.result?.applied;
+        if (setup.location) await sleepTicks(1);
+      }
+      // What to tell the person: they can watch and steer this player from their own client, once it is free.
+      const watch = `Tell the person: "${p.getUsername()}" / password "${password}". To watch or steer it in your own client, `
+        + "logout it first (one login per account), then they log in and you keep driving the same name without login.";
+      return { username: p.getUsername(), ...(applied ? { applied } : {}), ...status(find(p.getUsername())), watch };
     }
   );
 

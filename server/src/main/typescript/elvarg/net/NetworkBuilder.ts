@@ -130,12 +130,39 @@ function canTargetInventory(player: Player): boolean {
   return !player.isDyingReturn() && player.getHitpoints() > 0 && !player.isTeleportingReturn();
 }
 const CONNECTIONS = new WeakMap<Player, ClientConnection>();
+const WELCOME_SCREEN_GROUP_ID = 378;
 
 /** Runs already-decoded messages through a logged-in player's own dispatch, as if their client sent them. */
 export function dispatchClientMessages(player: Player, messages: ClientMessages): boolean {
   const connection = CONNECTIONS.get(player);
   if (!connection) return false;
   connection.inject(messages);
+  return true;
+}
+
+/**
+ * Acts on decoded messages now, inside the caller's tick, through the same handlers a player's
+ * turn uses (animation-stall holds, interface closing, trade lock). For server bots whose brain
+ * decides and reads the result in one tick, as the PvP bots do; a player's own input waits for
+ * their turn instead (dispatchClientMessages).
+ */
+export function dispatchClientMessagesNow(player: Player, messages: ClientMessages): boolean {
+  if (!CONNECTIONS.has(player)) attachBotInput(player);
+  const connection = CONNECTIONS.get(player);
+  if (!connection) return false;
+  connection.dispatchNow(messages);
+  return true;
+}
+
+/**
+ * Gives a server bot (BotPlayerSession) the same input pipeline a client has, so the player SDK
+ * can drive it with client messages: they queue, wait out animation stalls and run at the start
+ * of its turn like a player's clicks. Nothing is sent back; the bot keeps its own session.
+ */
+export function attachBotInput(player: Player): boolean {
+  if (CONNECTIONS.has(player)) return true;
+  if (!player.isPlayerBot?.()) return false;
+  new ClientConnection(new HeadlessBinaryChannel()).bindBotPlayer(player);
   return true;
 }
 
@@ -437,7 +464,7 @@ export class NetworkBuilder {
     });
     server?.on("listening", () => console.info(`[network] client websocket listening on ${port}`));
     server?.on("error", (error) => console.error("[network] websocket error", error));
-    http.listen(port);
+    http.listen(port, process.env.WEBSOCKET_BIND_HOST || undefined);
     if (!browserHost) {
       // node-datachannel is a native addon; only require it outside the
       // WebContainer sandbox, which cannot load native modules.
@@ -548,13 +575,20 @@ export class ClientConnection {
     return true;
   }
 
+  /** Input only: the bot's own session stays, and runs this connection's turn queue. */
+  public bindBotPlayer(player: Player): void {
+    this.player = player;
+    player.getSession().setTurnPacketProcessor(() => this.processTurnPackets(), () => this.hasTurnInput());
+    CONNECTIONS.set(player, this);
+  }
+
   private bindControlledPlayer(player: Player): void {
     this.turnPackets = [];
     this.stalledInput = null;
     this.player = player;
     const session = new PlayerSession(this.channel);
     session.setPlayer(player);
-    session.setTurnPacketProcessor(() => this.processTurnPackets());
+    session.setTurnPacketProcessor(() => this.processTurnPackets(), () => this.hasTurnInput());
     player.setSession(session);
     CONNECTIONS.set(player, this);
     player.setNeedsPlacement(true);
@@ -671,6 +705,13 @@ export class ClientConnection {
     });
   }
 
+  /** Runs messages as turn input at once; none of the turn handlers await, so they finish before this returns. */
+  public dispatchNow(messages: ClientMessages): void {
+    this.dispatch(messages, true).catch((error) => {
+      console.warn("[network] immediate client packet rejected", error);
+    });
+  }
+
   public idle(): Promise<void> {
     return this.input;
   }
@@ -688,6 +729,11 @@ export class ClientConnection {
    * They run even after a disconnect: input that arrived still counts while the player is held
    * in the world.
    */
+  /** Clicks are waiting for this player's next turn. */
+  public hasTurnInput(): boolean {
+    return this.turnPackets.length > 0 || this.stalledInput != null;
+  }
+
   public processTurnPackets(): void {
     if (this.turnPackets.length === 0 && this.stalledInput == null) return;
     const packets: ClientMessages = [];
@@ -1104,6 +1150,9 @@ export class ClientConnection {
                 // (rsprox_transcripts/227/00548.txt), and gear taken off could fill the slots an offer freed,
                 // so a decline then dropped the offered items.
                 if (!this.player.isTeleportingReturn() && this.player.getStatus() !== PlayerStatus.TRADING) {
+                  // Taking gear off never ends the attack, unlike a Wield from the inventory: live keeps
+                  // punching through a Remove, and through one refused for lack of space
+                  // (docs/weapon-switching.md), so unequip stays out of combat entirely.
                   EquipPacketListener.unequip(this.player, equipmentSlot);
                 }
               } else if (!itemActionHandled && item?.getId?.() > 0 && actionPacket.buttonNum === 10) {
@@ -1232,6 +1281,8 @@ export class ClientConnection {
               }
             }
             if (this.player.getDialogueManager().isActive() && openDialogue != null &&
+                // Welcome Play (including its Esc alias) enters the world; it answers no dialogue.
+                (actionPacket.widgetId >>> 16) !== WELCOME_SCREEN_GROUP_ID &&
                 this.player.getDialogueManager().getCurrent() === openDialogue &&
                 actionPacket.buttonNum > 0 && actionPacket.buttonNum <= 5) {
               this.player.getDialogueManager().handleOption(actionPacket.buttonNum - 1 as DialogueOption);
@@ -1751,7 +1802,7 @@ export class ClientConnection {
       return;
     }
     const session = new PlayerSession(this.channel);
-    session.setTurnPacketProcessor(() => this.processTurnPackets());
+    session.setTurnPacketProcessor(() => this.processTurnPackets(), () => this.hasTurnInput());
     const player = new Player(session, GameConstants.DEFAULT_LOCATION.clone());
     session.setPlayer(player);
     player.setUsername(pending.username);
@@ -1867,9 +1918,10 @@ export class ClientConnection {
       && ItemDefinition.forId(packet.itemId).getEquipmentType().getSlot() >= 0) {
       // As the left-click route refuses (ItemActionPacketListener): no gear swap mid-teleport or while dead.
       if (player.isTeleportingReturn() || player.getHitpoints() <= 0) return;
-      // Inventory item actions clear the current interaction before equip checks, except an
-      // attack: a weapon switch keeps the fight going (docs/weapon-switching.md, #4112).
-      player.clearPendingAction(true);
+      // Inventory item actions clear the current interaction before equip checks, the
+      // attack included: a gear change mid-fight drops the target, and only the arrow a
+      // ranged weapon already fired still lands (docs/weapon-switching.md).
+      player.clearPendingAction();
       EquipPacketListener.equip(player, packet.itemId, packet.slot, 3214);
       return;
     }

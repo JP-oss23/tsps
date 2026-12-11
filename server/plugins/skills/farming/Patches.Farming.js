@@ -1542,7 +1542,6 @@ function login(event) {
     const { player } = event;
     for (const state of Object.values(farmFor(player).patches)) state.hesporiFight = false;
     RENDERED.delete(player);
-    if (player.isPlayerBot?.() === true) return;
     // Advance offline growth first: automatic cycles belong to the new online epoch.
     tracked.delete(player);
     cancelAuto(player);
@@ -1619,6 +1618,8 @@ function attach(api) {
     api.onItemOnItem(itemOnItem);
     api.onNpcInteraction(npcInteraction);
     api.onCustomEvent("npc-dialogue:action", Tithe.titheDialogueAction);
+    api.onCustomEvent("npc-dialogue:action", Services.leprechaunDialogueAction);
+    api.onNpcDialogueCondition(Services.leprechaunDialogueCondition);
     api.onItemOnNpc(itemOnNpc);
     api.onItemAction(Services.farmingItemAction);
     api.onItemAction(Guild.rewardItem);
