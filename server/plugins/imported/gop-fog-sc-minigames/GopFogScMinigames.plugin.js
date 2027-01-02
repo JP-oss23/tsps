@@ -1813,7 +1813,7 @@ var require_Start = __commonJS({
         if (npcId === gate) {
           event.handled = true;
           const member2 = Project.memberOf(player);
-          if (!member2?.game.portal || distance(at(member2.game.portal), at(npc)) > 1) return player.getPacketSender().sendMessage("The portal is only for members of the Great Orb Project.");
+          if (!member2?.game.portal || distance(at(member2.game.portal), at(npc)) > 1) return player.getPacketSender().sendMessage(member2 && !member2.game.started ? "This portal is for a game that has already begun. Yours opens when your teams are ready." : "The portal is only for members of the Great Orb Project.");
           if (member2.travelling) return;
           player.getPacketSender().sendMessage("You enter the portal.");
           return member2.game.travel(member2);
@@ -6853,7 +6853,10 @@ var require_OrbProject = __commonJS({
       const { x, y, z } = me(ctx);
       return z === GUILD.plane && x >> 6 === GUILD.x >> 6 && y >> 6 === GUILD.y >> 6;
     };
-    var portal = (ctx) => nearest(me(ctx), npcs(ctx, /^Portal$/));
+    var portal = (ctx) => {
+      const hint = ctx.sdk.client.read.getHintArrow();
+      return hint?.kind === "npc" && npcs(ctx, /^Portal$/).find(({ index }) => index === hint.index) || null;
+    };
     var orbs = (ctx, team) => npcs(ctx, new RegExp(`^${team} orb$`, "i"));
     function middle(ctx) {
       const here = me(ctx), from = ctx.sdk.client.read.getTemplateTile();
