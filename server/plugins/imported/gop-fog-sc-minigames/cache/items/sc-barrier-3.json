@@ -1,0 +1,1 @@
+{"fields":{"name":"Barrier (class 3)","examine":"It's a Barrier (class 3).","model":"models:sc-m43167","zoom2d":2281,"xan2d":133,"yan2d":1916,"zan2d":0,"offsetX2d":9,"offsetY2d":-12,"inventoryActions":[null,null,null,null,"Drop"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false},"stats":{"value":90,"tradeable":false}}

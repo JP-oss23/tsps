@@ -1,0 +1,1 @@
+{"fields":{"name":"Rock (class 3)","sizeX":2,"sizeY":2,"clipType":1,"blocksProjectile":false,"actions":["Collect",null,null,null,null],"models":[["models:sc-m42949"]],"types":[10],"isInteractive":1,"supportItems":1,"contouredGround":-1,"contourGroundType":0,"ambient":20,"recolorFrom":[13433],"recolorTo":[13374]}}

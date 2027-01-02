@@ -1,0 +1,1 @@
+{"fields":{"name":"Barrier door","sizeX":1,"sizeY":1,"clipType":2,"blocksProjectile":true,"actions":["Go-through","Attack","Repair",null,null],"models":[["models:sc-m43022"]],"types":[0],"isInteractive":1,"supportItems":1,"contouredGround":-1,"contourGroundType":0,"seqId":7382,"ambient":20,"isRotated":true,"recolorFrom":[28787],"recolorTo":[37431]}}

@@ -1,0 +1,1 @@
+{"fields":{"name":"Green barrier generator","examine":"It creates barriers.","model":"models:gop-m41551","zoom2d":1115,"xan2d":185,"yan2d":1185,"zan2d":0,"offsetX2d":-3,"offsetY2d":0,"inventoryActions":["Make-barrier",null,null,null,"Destroy"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false},"stats":{"value":20,"tradeable":false}}

@@ -1,0 +1,1 @@
+{"fields":{"name":"Fire altar teleport","examine":"A tablet containing a magic spell.","model":"models:gop-m41531","zoom2d":465,"xan2d":373,"yan2d":0,"zan2d":0,"offsetX2d":0,"offsetY2d":-1,"inventoryActions":["Break",null,null,null,"Drop"],"groundActions":[null,null,"Take",null,null],"stackability":1,"isTradable":true},"stats":{"value":100,"tradeable":true}}

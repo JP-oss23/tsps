@@ -1,0 +1,1 @@
+{"fields":{"name":"Elemental rune","examine":"A generic elemental rune.","model":"models:fog-m33192","zoom2d":789,"xan2d":512,"yan2d":761,"zan2d":0,"offsetX2d":1,"offsetY2d":0,"inventoryActions":[null,null,null,null,"Drop"],"groundActions":[null,null,"Take",null,null],"stackability":1,"isTradable":false},"stats":{"value":2,"tradeable":false}}

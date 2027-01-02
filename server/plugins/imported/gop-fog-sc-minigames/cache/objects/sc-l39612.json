@@ -1,0 +1,1 @@
+{"fields":{"name":"Wall","sizeX":1,"sizeY":1,"clipType":1,"blocksProjectile":true,"actions":["Climb",null,null,null,null],"models":[["models:sc-m43003"]],"types":[10],"isInteractive":1,"supportItems":1,"contouredGround":0,"contourGroundType":1,"mergeNormals":true,"ambient":20}}

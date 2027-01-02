@@ -1,0 +1,1 @@
+{"fields":{"name":"Yellow barrier generator","examine":"It creates barriers.","model":"models:gop-m41513","zoom2d":1115,"xan2d":160,"yan2d":859,"zan2d":0,"offsetX2d":5,"offsetY2d":5,"inventoryActions":["Make-barrier",null,null,null,"Destroy"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false},"stats":{"value":20,"tradeable":false}}

@@ -1,0 +1,1 @@
+{"fields":{"name":"Tele-orb","examine":"Teleports you to the centre of the arena.","model":"models:fog-m33184","zoom2d":848,"xan2d":237,"yan2d":9,"zan2d":0,"offsetX2d":1,"offsetY2d":-50,"inventoryActions":["Activate",null,null,null,"Drop"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false,"ambient":30},"stats":{"value":1,"tradeable":false}}

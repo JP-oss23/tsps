@@ -1,0 +1,1 @@
+{"fields":{"name":"Barrier","sizeX":1,"sizeY":1,"clipType":1,"blocksProjectile":false,"actions":["Pass-through","Destroy",null,null,null],"models":[["models:gop-m41501"]],"types":[10],"isInteractive":1,"supportItems":1,"contouredGround":-1,"contourGroundType":0,"seqId":"animations:gop-a10183","ambient":64,"contrast":750}}

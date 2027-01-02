@@ -1,0 +1,1 @@
+{"fields":{"name":"Banker","modelIds":["models:people-banker-body",39541,"models:people-banker-arms"],"size":1,"combatLevel":0,"actions":["Talk-to",null,"Bank",null,null],"widthScale":120,"heightScale":120,"isInteractable":true,"isClickable":true,"ambient":0,"contrast":0,"chatheadModelIds":["models:people-banker-head",21502],"idleSeqId":8764,"walkSeqId":8763}}

@@ -1,0 +1,1 @@
+{"fields":{"name":"Bandages","examine":"A box of bandages for healing.","model":"models:fog-m4845","zoom2d":1200,"xan2d":436,"yan2d":1884,"zan2d":0,"offsetX2d":-1,"offsetY2d":0,"inventoryActions":["Heal",null,null,null,"Drop"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false},"stats":{"value":1,"tradeable":false}}

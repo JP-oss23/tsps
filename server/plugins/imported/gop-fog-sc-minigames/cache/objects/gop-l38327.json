@@ -1,0 +1,1 @@
+{"fields":{"name":"Containment unit","sizeX":3,"sizeY":2,"clipType":2,"blocksProjectile":true,"actions":["Activate",null,null,null,null],"models":[["models:gop-m41468","models:gop-m41467"]],"types":[10],"isInteractive":1,"supportItems":1,"contouredGround":-1,"contourGroundType":0,"seqId":"animations:gop-a10193","ambient":20,"contrast":250}}

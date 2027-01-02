@@ -1,0 +1,1 @@
+{"fields":{"name":"Barrier (class 5)","examine":"The clay has transformed into an expandable wall.","model":"models:sc-m43138","zoom2d":3124,"xan2d":133,"yan2d":1916,"zan2d":0,"offsetX2d":-5,"offsetY2d":-28,"inventoryActions":[null,null,null,null,"Drop"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false},"stats":{"value":150,"tradeable":false}}

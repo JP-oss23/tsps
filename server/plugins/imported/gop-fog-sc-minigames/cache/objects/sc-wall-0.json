@@ -1,0 +1,1 @@
+{"fields":{"name":"Barrier","sizeX":1,"sizeY":1,"clipType":1,"blocksProjectile":true,"actions":[null,"Attack","Repair",null,null],"models":[["models:sc-m42984"],["models:sc-m42961"]],"types":[0,1],"isInteractive":1,"supportItems":1,"contouredGround":0,"contourGroundType":1,"ambient":20}}

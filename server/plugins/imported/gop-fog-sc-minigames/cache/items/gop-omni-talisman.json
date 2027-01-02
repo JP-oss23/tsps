@@ -1,0 +1,1 @@
+{"fields":{"name":"Omni-talisman","examine":"Many mysterious powers emanate from the talisman.","model":"models:gop-m41520","zoom2d":1160,"xan2d":352,"yan2d":160,"zan2d":0,"offsetX2d":2,"offsetY2d":20,"inventoryActions":["Locate",null,null,null,"Destroy"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false},"stats":{"value":4,"tradeable":false}}

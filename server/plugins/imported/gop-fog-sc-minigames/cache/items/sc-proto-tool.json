@@ -1,0 +1,1 @@
+{"fields":{"name":"Proto-tool","examine":"This can turn into a variety of tools.","model":"models:sc-m43265","zoom2d":2000,"xan2d":356,"yan2d":148,"zan2d":0,"offsetX2d":0,"offsetY2d":18,"inventoryActions":["Transform",null,"Count-charges",null,"Destroy"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false},"stats":{"value":1,"tradeable":false}}

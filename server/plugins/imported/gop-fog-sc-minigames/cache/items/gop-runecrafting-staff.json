@@ -1,0 +1,1 @@
+{"fields":{"name":"Runecrafting staff","examine":"Staff with a holder for a talisman on top.","model":"models:gop-m41521","zoom2d":1762,"xan2d":186,"yan2d":930,"zan2d":0,"offsetX2d":-3,"offsetY2d":-9,"inventoryActions":[null,null,null,null,"Drop"],"groundActions":[null,null,"Take",null,null],"stackability":2,"isTradable":false},"stats":{"value":15,"tradeable":false}}

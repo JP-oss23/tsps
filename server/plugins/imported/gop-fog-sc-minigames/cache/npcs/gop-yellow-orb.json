@@ -1,0 +1,1 @@
+{"fields":{"name":"Yellow orb","modelIds":["models:gop-m41471"],"size":1,"combatLevel":0,"idleSeqId":"animations:gop-a10136","walkSeqId":"animations:gop-a10138","actions":["Attract","Repel","Change-wand",null,null],"widthScale":128,"heightScale":128,"isInteractable":true,"isClickable":true,"ambient":64,"contrast":0,"recolorFrom":[14896],"recolorTo":[11193]}}
