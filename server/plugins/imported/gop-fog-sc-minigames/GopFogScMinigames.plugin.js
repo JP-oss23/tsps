@@ -880,6 +880,7 @@ var require_Project = __commonJS({
       closePortal() {
         if (this.portal) api().removeNpc(this.portal);
         this.portal = null;
+        for (const member of this.players) this.watch(member);
         for (const member of this.players) if (!member.arrived && !member.travelling) {
           message(member.player, "You are pulled through the portal.");
           member.player.getPacketSender().sendInterfaceRemoval();
@@ -914,7 +915,7 @@ var require_Project = __commonJS({
       watch(member) {
         const { player } = member;
         if (!members.has(player)) return;
-        if (member.arrived && !member.travelling && !this.holds(at(player)) && !this.portalStillOpen(member)) return leave(player, { back: false });
+        if (this.started && !member.travelling && !this.stillThere(member)) return leave(player, { back: false });
         if (!this.inRound || (this.clock - CLOCK.roundStart) % ACTIVITY.every) return;
         member.activity = Math.max(0, member.activity - ACTIVITY.drain);
         if (member.activity === 0) {
@@ -927,9 +928,10 @@ var require_Project = __commonJS({
           message(player, "<col=ff0000>Warning: Your activity bar is getting low! Help out with the project to refill it!");
         }
       }
-      /** Between two altars a player stands in the temple before, until they take the portal. */
-      portalStillOpen(member) {
-        return !member.arrived;
+      /** In this round's temple once through the portal; until then where it is open: the guild at first, later the temple before. */
+      stillThere(member) {
+        const place = at(member.player);
+        return member.arrived ? this.holds(place) : this.altar === 0 ? inGuild(place) : this.owns(place);
       }
       active(member, amount) {
         member.activity = Math.min(ACTIVITY.most, member.activity + amount);
@@ -2634,7 +2636,7 @@ var require_Match = __commonJS({
     var supply = (player) => {
       for (const [item, amount] of SUPPLIES) give(player, item, amount);
     };
-    var SUPPLY_SLOTS = SUPPLIES.reduce((sum, [item, amount]) => sum + (item === "bandages" ? amount : 1), 0);
+    var SUPPLY_SLOTS = 1 + SUPPLIES.reduce((sum, [item, amount]) => sum + (item === "bandages" ? amount : 1), 0);
     module2.exports = { Match, MATCH_ITEMS, SUPPLY_SLOTS, fighters, matches, sideOf, supply, cleanUp, holdsStone, message, listen: (work) => {
       onEnd = work;
     } };
@@ -2678,7 +2680,7 @@ var require_Lobby = __commonJS({
       if (waiting.size + matches.size * 2 >= QUEUE.most) return "The arena is full at the moment. Try again shortly.";
       const item = forbidden(player);
       if (item) return `You can't take ${item.getDefinition().getName().toLowerCase()} into the arena.`;
-      if (player.getInventory().getFreeSlots() < SUPPLY_SLOTS) return `You need ${SUPPLY_SLOTS} free inventory spaces for your match supplies.`;
+      if (player.getInventory().getFreeSlots() < SUPPLY_SLOTS) return `You need ${SUPPLY_SLOTS} free inventory spaces for your match supplies and the stone.`;
       player.getMovementQueue().reset();
       player.moveTo(tile(WAITING.arrive));
       supply(player);
@@ -2861,14 +2863,28 @@ var require_Rewards2 = __commonJS({
     var canRecharge = (itemId) => broken.has(itemId) || pieces.has(itemId);
     var canEmpty = (itemId) => gauntlets.has(itemId) || pieces.get(itemId)?.stage < 5;
     var costs = /* @__PURE__ */ new WeakMap();
+    var owed = /* @__PURE__ */ new WeakMap();
     function saveRunes(event) {
       const { player, offensive, saved } = event;
       if (!offensive || !player?.isPlayer?.()) return;
       if (wearsSet(player, "druidic-mage")) useSet(player);
       const set = ["battle", "combat"].find((one) => wearsSet(player, one)), runes = (costs.get(player) ?? []).filter((item) => SUPPLIED.includes(item.getId()));
+      owed.delete(player);
       if (saved || !set || !runes.length || Math.random() >= SETS[set]) return;
-      for (const item of runes) player.getInventory().add(new (core()).Item(item.getId(), item.getAmount()), true);
-      useSet(player);
+      owed.set(player, runes.map((item) => [item.getId(), item.getAmount()]));
+    }
+    function giveRunes({ player }) {
+      const runes = owed.get(player);
+      if (!runes) return;
+      owed.delete(player);
+      const pack = player.getInventory();
+      let given = 0;
+      for (const [itemId, amount] of runes) {
+        if (!pack.getAmount(itemId) && !pack.getFreeSlots()) continue;
+        pack.add(new (core()).Item(itemId, amount), true);
+        given++;
+      }
+      if (given) useSet(player);
     }
     function betterBind(event) {
       const attacker = event.attacker?.isPlayer?.() ? event.attacker : null;
@@ -2949,6 +2965,7 @@ var require_Rewards2 = __commonJS({
       }, (player) => `Tokens: ${count(player, "token").toLocaleString("en-US")}`);
       server.onCustomEvent("magic:spell-cost", ({ player, items }) => costs.set(player, [...items]));
       server.onCustomEvent("magic:rune-saving", saveRunes);
+      server.onCustomEvent("magic:cast-committed", giveRunes);
       server.onCombatHitRoll(betterBind);
       server.onCombatHitResolved(fought);
       server.onCustomEvent("player:death-dangerous", died);
@@ -2968,7 +2985,7 @@ var require_Rewards2 = __commonJS({
         use(kill.player, "HANDS_SLOT");
       });
     }
-    module2.exports = { start, open: (player) => open(player), stock, buy, use, repairs, recharge, empty, canRecharge, canEmpty, STAGES, USED, WORN, GLOVES, GAUNTLETS, _test: { saveRunes, herbs, caught, crafted, died, fought } };
+    module2.exports = { start, open: (player) => open(player), stock, buy, use, repairs, recharge, empty, canRecharge, canEmpty, STAGES, USED, WORN, GLOVES, GAUNTLETS, _test: { saveRunes, giveRunes, herbs, caught, crafted, died, fought } };
   }
 });
 
@@ -4848,6 +4865,7 @@ var require_Island = __commonJS({
         if (!member) return;
         this.members.delete(player);
         this.home(member, stay);
+        if (this.over) this.pay?.(member);
         if (betray && !this.over) {
           player.setAttribute("sc_betrayed", Date.now() + CLOCK.left * 600);
           if ([0, 1].some((team) => ![...this.members.values()].some((one) => one.team === team))) this.end(1 - member.team);
@@ -4872,7 +4890,7 @@ var require_Island = __commonJS({
       end(winner = Rules.winner(this.scores)) {
         if (this.over) return;
         this.over = true;
-        const show = onEnd(this, winner);
+        const show = this.pay = onEnd(this, winner);
         const stayed = [...this.members.values()];
         for (const { player } of stayed) {
           player.getCombat().reset();
@@ -7115,7 +7133,7 @@ var require_FistOfGuthix = __commonJS({
           if (!way) return walk(ctx, LOBBY.return, { ticks: 40 });
           if (await click(ctx, way, "Go-through", () => inBox(me(ctx), WAITING) || sdk.client.read.getDialog(), 25) && inBox(me(ctx), WAITING)) return;
           state.refused = (state.refused ?? 0) + 1;
-          if (state.refused >= 5) throw new Error("Fist of Guthix doesn't let it in: no food, potions or runes, and 8 free places in the pack");
+          if (state.refused >= 5) throw new Error("Fist of Guthix doesn't let it in: no food, potions or runes, and 9 free places in the pack");
           state.met = false;
           await wait(ctx, 5);
         }
