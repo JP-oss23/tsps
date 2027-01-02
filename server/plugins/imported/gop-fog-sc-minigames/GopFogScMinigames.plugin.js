@@ -1968,7 +1968,7 @@ var require_Data2 = __commonJS({
       arrive: { x: 3175, y: 10026, z: 0 },
       passage: { x: 3198, y: 10025, z: 0, face: 1 },
       return: { x: 3196, y: 10025, z: 0 },
-      scores: [{ x: 3176, y: 10021, z: 0, face: 2 }, { x: 3184, y: 10021, z: 0, face: 2 }, { x: 3192, y: 10024, z: 0, face: 2 }]
+      scores: [{ x: 3176, y: 10021, z: 0, face: 2 }, { x: 3184, y: 10021, z: 0, face: 2 }, { x: 3193, y: 10022, z: 0, face: 2 }]
     };
     var ROCKS = [[14454, 3168, 10026], [14452, 3169, 10026], [31570, 3171, 10027]];
     var PEOPLE = [["fiara", 3193, 10028, 0], ["banker", 3183, 10025, 3], ["reggie", 3179, 10029, 0], ["getorix", 3176, 10025, 2], ["pontimer", 3180, 10025, 2], ["alran", 3184, 10024, 2]];
@@ -2077,6 +2077,40 @@ var require_Cave = __commonJS({
       [CRATE, 3189, 10022, 2]
     ];
     var OPENED = [0, 1].map((step) => [31559, LOBBY.passage.x, LOBBY.passage.y + step, 0, 0, 0]);
+    var WALL = 31559;
+    var TOP = 39713;
+    var FILLING = 31560;
+    var BLACK = 42;
+    var EARTH = 56;
+    var UNDER_ROOF = 8;
+    function bay(x, y) {
+      const wall = [[x - 1, y, 9, 1], [x - 1, y - 1, 1, 1], ...[0, 1, 2].map((step) => [x + step, y - 1, 0, 1]), [x + 3, y - 1, 1, 0], [x + 3, y, 9, 0]];
+      const row = [-1, 0, 1, 2, 3].map((step) => x + step), bare = { overlay: 0, shape: 0, turn: 0 };
+      const cut = (shape, turn, flags = 0) => ({ overlay: BLACK, shape, turn, underlay: EARTH, flags });
+      return {
+        gone: [
+          ...row.flatMap((east) => [[WALL, east, y, 0, 0, 1], [TOP, east, y, 1, 0, 1], [FILLING, east, y - 1, 0, 10, 0]]),
+          // What lay on top of the rock.
+          [23362, x - 1, y - 1, 1, 22, 3],
+          [31569, x - 1, y - 1, 1, 10, 3],
+          [31570, x + 3, y - 1, 1, 10, 2]
+        ],
+        added: wall.flatMap(([east, north, shape, turn]) => [[WALL, east, north, 0, shape, turn], [TOP, east, north, 1, shape, turn]]),
+        // The top of the rock was the floor there. The ground below it comes first, as it is counted from that floor.
+        ground: [
+          ...[[8, 2, 7, 2], [6, 3, 6, 1], [6, 3, 6, 1], [6, 3, 6, 1], [8, 1, 7, 1]].flatMap(([shape, turn, above, aboveTurn], step) => [
+            [row[step], y - 1, -1, cut(shape, turn)],
+            [row[step], y - 1, 0, cut(above, aboveTurn, UNDER_ROOF)]
+          ]),
+          [x - 1, y, 0, cut(7, 0)],
+          [x - 1, y, 1, cut(8, 0, UNDER_ROOF)],
+          [x + 3, y, 0, cut(7, 3)],
+          [x + 3, y, 1, cut(8, 3, UNDER_ROOF)],
+          ...[0, 1, 2].flatMap((step) => [[x + step, y, 0, { ...bare, underlay: EARTH }], [x + step, y, 1, { ...bare, underlay: 0, flags: 0 }]])
+        ]
+      };
+    }
+    var THIRD = bay(LOBBY.scores[2].x, LOBBY.scores[2].y);
     var GROUND = 189;
     var PEBBLES = [30183, 30183, 30183, 30183, 30181, 30181, 30182];
     var POCKET = { minX: 3178, minY: 10011 };
@@ -2088,7 +2122,7 @@ var require_Cave = __commonJS({
       return { underlay: GROUND, objects: bare ? [] : [[own(PEBBLES[Math.floor(Dungeon.chance(x, y, 1) * PEBBLES.length)]), 22, Math.floor(Dungeon.chance(x, y, 2) * 4)]] };
     }
     var objects = () => FURNITURE.map(([number, x, y, turn, shape = STRAIGHT]) => [own(number), x, y, 0, shape, turn]);
-    var lay = (api, Maps) => Dungeon.mend(api, Maps, { rocks: [...ROCKS, ...OPENED], open: [LOBBY], cleared: [{ ...LOBBY, minX: LOBBY.minX - 2 }], added: objects(), paint });
+    var lay = (api, Maps) => Dungeon.mend(api, Maps, { rocks: [...ROCKS, ...OPENED, ...THIRD.gone], open: [LOBBY], cleared: [{ ...LOBBY, minX: LOBBY.minX - 2 }], added: [...objects(), ...THIRD.added], ground: THIRD.ground, paint });
     module2.exports = { lay, objects };
   }
 });
