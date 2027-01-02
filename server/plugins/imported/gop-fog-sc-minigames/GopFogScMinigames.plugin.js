@@ -850,6 +850,7 @@ var require_Project = __commonJS({
         for (const member of this.players) this.watch(member);
       }
       wait() {
+        for (const { player } of this.players) if (!inGuild(at(player))) leave(player, { back: false });
         const ready = TEAMS.every((team) => this.teams[team].size >= _Project.least);
         if (!ready) {
           this.clock = 0;
@@ -2543,6 +2544,7 @@ var require_Match = __commonJS({
         this.phase = "over";
         for (const side of this.sides) {
           strip(side.player, MATCH_ITEMS);
+          stance(side.player, false);
           side.player.getMovementQueue().setBlockMovement(true);
         }
         const show = onEnd(this, winner, quitter);
@@ -2878,6 +2880,12 @@ var require_Rewards2 = __commonJS({
       if (!runes) return;
       owed.delete(player);
       const pack = player.getInventory();
+      if (require_Match().sideOf(player)) {
+        const amount = runes.reduce((sum, [, one]) => sum + one, 0);
+        if (!fits(player, "catalytic-rune", amount)) return;
+        give(player, "catalytic-rune", amount);
+        return useSet(player);
+      }
       let given = 0;
       for (const [itemId, amount] of runes) {
         if (!pack.getAmount(itemId) && !pack.getFreeSlots()) continue;
@@ -7356,15 +7364,15 @@ var require_Characters = __commonJS({
       { kind: "Bolty", name: "Anchor", temper: "steady", skills: fighter(60, 60, 78, 82, 84, 60, 60), equipment: ["Archer helm", "Black d'hide body", "Black d'hide chaps", "Black d'hide vambraces", "Rune crossbow", ["Runite bolts", 300], "Rune kiteshield", "Snakeskin boots", "Ava's accumulator", "Amulet of power", "Archers ring"] },
       { kind: "Ahrim", name: "Oakley", temper: "careful", spell: "Water Wave", skills: fighter(60, 60, 75, 84, 60, 88, 75), equipment: ["Ahrim's hood", "Ahrim's robetop", "Ahrim's robeskirt", "Ahrim's staff", "Mystic gloves", "Mystic boots", "Saradomin cape", "Amulet of fury", "Seers ring"] },
       { kind: "Viking", name: "Zammy", temper: "bold", skills: fighter(75, 90, 70, 84, 60, 60, 55), equipment: ["Berserker helm", "Fighter torso", "Rune platelegs", "Dragon battleaxe", "Rune kiteshield", "Barrows gloves", "Dragon boots", "Amulet of strength", "Berserker ring", "Team-7 cape"] },
-      { kind: "Verac", name: "NoobSlay", temper: "steady", skills: fighter(82, 80, 80, 84, 60, 60, 75), equipment: ["Verac's helm", "Verac's brassard", "Verac's plateskirt", "Verac's flail", "Rune kiteshield", "Rune gloves", "Dragon boots", "Amulet of glory", "Obsidian cape"] },
+      { kind: "Verac", name: "NoobSlay", temper: "steady", skills: fighter(82, 80, 80, 84, 60, 60, 75), equipment: ["Verac's helm", "Verac's brassard", "Verac's plateskirt", "Verac's flail", "Rune gloves", "Dragon boots", "Amulet of glory", "Obsidian cape"] },
       { kind: "Granite", name: "KingKev", temper: "bold", skills: fighter(70, 88, 82, 88, 60, 60, 45), equipment: ["Granite helm", "Granite body", "Granite legs", "Granite maul", "Rune gloves", "Climbing boots", "Amulet of strength", "Team-11 cape", "Berserker ring"] },
       { kind: "Karil", name: "YewJen", temper: "careful", skills: fighter(60, 60, 76, 82, 86, 60, 70), equipment: ["Karil's coif", "Karil's leathertop", "Karil's leatherskirt", "Karil's crossbow", ["Bolt rack", 300], "Ranger boots", "Ava's accumulator", "Amulet of glory"] },
       { kind: "Battlemage", name: "Ryan", temper: "steady", spell: "Earth Wave", skills: fighter(65, 60, 74, 82, 60, 86, 60), equipment: ["Infinity hat", "Infinity top", "Infinity bottoms", "Ancient staff", "Mystic gloves", "Wizard boots", "Zamorak cape", "Amulet of power", "Seers ring"] }
     ];
     var ORBS = [
       { kind: "Apprentice", names: ["Larry", "Ness"], guards: 8, skills: { runecrafting: 52, agility: 40, magic: 45, hitpoints: 48 }, green: ["Blue wizard robe", "Blue skirt", "Leather boots"], yellow: ["Black robe", "Zamorak robe legs", "Leather boots"] },
-      { kind: "Crafter", names: ["RuneRavi", "MonkFinn"], guards: 5, skills: { runecrafting: 71, agility: 62, magic: 68, hitpoints: 65, defence: 50 }, green: ["Druid's robe", "Green d'hide chaps", "Green d'hide vambraces", "Wizard boots", "Amulet of magic"], yellow: ["Zamorak monk top", "Zamorak monk bottom", "Yellow cape", "Wizard boots", "Amulet of glory"] },
-      { kind: "Keeper", names: ["SaraSam", "Gwen"], guards: 2, skills: { runecrafting: 64, agility: 75, magic: 70, hitpoints: 70, defence: 55 }, green: ["Splitbark body", "Splitbark legs", "Splitbark boots", "Boots of lightness", "Guthix cape"], yellow: ["Mystic robe top", "Mystic robe bottom", "Boots of lightness", "Saradomin cape"] },
+      { kind: "Crafter", names: ["RuneRavi", "MonkFinn"], guards: 5, skills: { runecrafting: 71, agility: 62, magic: 68, hitpoints: 65, defence: 50 }, green: ["Druid's robe top", "Druid's robe", "Green d'hide vambraces", "Wizard boots", "Amulet of magic"], yellow: ["Zamorak monk top", "Zamorak monk bottom", "Yellow cape", "Wizard boots", "Amulet of glory"] },
+      { kind: "Keeper", names: ["SaraSam", "Gwen"], guards: 2, skills: { runecrafting: 64, agility: 75, magic: 70, hitpoints: 70, defence: 55 }, green: ["Splitbark body", "Splitbark legs", "Boots of lightness", "Guthix cape"], yellow: ["Mystic robe top", "Mystic robe bottom", "Boots of lightness", "Saradomin cape"] },
       { kind: "Master", names: ["MaxSoon", "TrimPls"], guards: 5, skills: { runecrafting: 99, agility: 80, magic: 92, hitpoints: 88, defence: 70 }, green: ["Runecraft cape", "Infinity top", "Infinity bottoms", "Infinity boots"], yellow: ["Runecraft cape", "Ahrim's robetop", "Ahrim's robeskirt", "Mystic boots"] },
       { kind: "Ghost", names: ["Vicky", "Nora"], guards: 4, skills: { runecrafting: 77, agility: 55, magic: 77, hitpoints: 72, defence: 45 }, green: ["Ghostly robe", "Ghostly boots", "Ghostly cloak", "Ghostly gloves"], yellow: ["Lunar torso", "Lunar legs", "Lunar boots", "Lunar cape", "Lunar amulet"] }
     ];
