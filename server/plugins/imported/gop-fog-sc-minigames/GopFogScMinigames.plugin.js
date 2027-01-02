@@ -486,7 +486,7 @@ var require_Data = __commonJS({
     ].map((row) => ({ ...row, name: row.key[0].toUpperCase() + row.key.slice(1) }));
     var GUILD = { x: 18 << 6, y: 78 << 6, from: [26 << 6, 85 << 6], plane: 2 };
     var guild = (x, y) => ({ x: x - GUILD.from[0] + GUILD.x, y: y - GUILD.from[1] + GUILD.y, z: GUILD.plane });
-    var TILES = { arrive: guild(1696, 5461), back: guild(1696, 5464), portal: guild(1696, 5473), map: guild(1694, 5466) };
+    var TILES = { arrive: guild(1696, 5460), back: guild(1696, 5464), portal: guild(1696, 5473), map: guild(1694, 5466) };
     var PEOPLE = [["korvak", 1701, 5474], ["vief", 1701, 5465], ["acantha", 1692, 5471], ["elriss", 1692, 5465], ["wizard-1", 1700, 5463], ["wizard-2", 1703, 5467], ["wizard-3", 1692, 5475], ["wizard-4", 1690, 5467]];
     var TOWER = { x: 3107, y: 3160, z: 1 };
     var TALISMANS = [
@@ -1710,14 +1710,14 @@ var require_Start = __commonJS({
       const say = (text) => Talk.start(server(), player, id("elriss"), [Talk.note(text)]);
       if (real(player, "RUNECRAFTING") < LEVEL) return say("You must have level 50 Runecrafting to go through this portal.");
       if (!quest.complete && !isAdmin(player)) return say("You need to have completed Rune Mysteries to go through this portal.");
-      travel(player, TILES.arrive, () => {
+      travel(player, TILES.arrive, [0, 1], () => {
         if (player.getAttribute(WELCOMED) === true) return;
         player.setAttribute(WELCOMED, true);
         later(3, () => Talk.start(server(), player, id("elriss"), [Talk.npc("Welcome to the Runecrafting Guild!")]));
       });
     }
     var travelling = /* @__PURE__ */ new WeakSet();
-    function travel(player, place, after) {
+    function travel(player, place, look, after) {
       if (travelling.has(player)) return;
       travelling.add(player);
       player.getMovementQueue().reset();
@@ -1727,13 +1727,14 @@ var require_Start = __commonJS({
         travelling.delete(player);
         if (player.isRegistered?.() === false) return;
         player.moveTo(tile(place));
+        player.setPositionToFace?.(tile({ ...place, x: place.x + look[0], y: place.y + look[1] }));
         animate(player, `animations/${Project.ANIMATION.land}`);
         graphic(player, `graphics/${Project.GRAPHIC.land}`);
         after?.();
       });
     }
     function exitGuild(player) {
-      const go = () => travel(player, { x: TOWER.x, y: TOWER.y - 1, z: TOWER.z });
+      const go = () => travel(player, { x: TOWER.x - 1, y: TOWER.y, z: TOWER.z }, [-1, 0]);
       if (!Project.memberOf(player)) return go();
       Talk.start(server(), player, id("elriss"), [Talk.note("If you return to the Wizards' Tower you will be removed from your Great Orb Project team."), Talk.choose(["Leave", [Talk.run(() => {
         Project.leave(player);
@@ -3803,16 +3804,18 @@ var require_Data3 = __commonJS({
     "use strict";
     var spot = (x, y) => ({ x, y, z: 0 });
     var box = (minX, maxX, minY, maxY) => ({ minX, maxX, minY, maxY, plane: 0 });
-    var CAMP = { ...box(3142, 3198, 9988, 10021), arrive: spot(3165, 9997), deposit: spot(3171, 10008) };
+    var CAMP = { ...box(3142, 3198, 9988, 10021), arrive: spot(3165, 10005), deposit: spot(3171, 10013) };
     var PENS = [
-      { ...box(3145, 3149, 10011, 10015), stile: spot(3149, 10013), enter: spot(3148, 10013), out: spot(3151, 10013), stiles: ["l39508"] },
-      { ...box(3158, 3161, 10006, 10009), stile: spot(3161, 10007), enter: spot(3160, 10007), out: spot(3163, 10007), stiles: ["l39510"] }
+      { ...box(3170, 3173, 10007, 10010), gate: 3169, stile: spot(3170, 10008), enter: spot(3171, 10008), out: spot(3168, 10008), stiles: ["l39508"] },
+      { ...box(3158, 3161, 10007, 10010), gate: 3162, stile: spot(3161, 10008), enter: spot(3160, 10008), out: spot(3163, 10008), stiles: ["l39510"] }
     ];
     var HUT = { ...box(3186, 3191, 9999, 10005), door: spot(3185, 10001) };
-    var SHOP = { ...box(3169, 3172, 10002, 10005), door: spot(3168, 10003) };
+    var SHOP = { ...box(3172, 3175, 10001, 10004), door: spot(3171, 10002) };
+    var TENT = box(3168, 3173, 10001, 10008);
+    var YARD = box(3145, 3149, 10011, 10015);
     var PORTAL = { ...box(3164, 3166, 1e4, 10002), middle: spot(3165, 10001) };
     var ROCKS = [[14450, 3168, 10024]];
-    var PEOPLE = [["head-mystic", spot(3165, 10011)], ["rewards-mystic", spot(3171, 10003)], ["mystic-1", spot(3167, 10020)], ["mystic-3", spot(3154, 10010)], ["mystic-5", spot(3157, 10011)], ["mystic-2", spot(3184, 10003)]];
+    var PEOPLE = [["head-mystic", spot(3166, 10011)], ["rewards-mystic", spot(3174, 10002)], ["mystic-1", spot(3167, 10020)], ["mystic-3", spot(3162, 10013)], ["mystic-5", spot(3153, 10012)], ["mystic-2", spot(3184, 10003)]];
     var TEMPLATE = { x: 18 * 64, y: 90 * 64, chunkX: 18 * 8, chunkY: 90 * 8 };
     var SIZE = 8;
     var PLOT = {
@@ -3891,7 +3894,7 @@ var require_Data3 = __commonJS({
       skill: ["WOODCUTTING", "MINING", "FISHING", "HUNTER", "COOKING", "HERBLORE", "CRAFTING", "SMITHING", "FLETCHING", "RUNECRAFTING", "CONSTRUCTION"],
       combat: ["ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "RANGED", "MAGIC", "PRAYER"]
     };
-    module2.exports = { CAMP, PENS, PEOPLE, TEMPLATE, SIZE, PLOT, RESERVED, SKILL_PLOTS, OBSTACLES, SHARE, CLAY_LEFT, LOOK_FULL, TEAMS, CLOCK, LEAST, GATHER, FRAGMENTS, PICK_UP, DIFFICULTY, TOOL, LEAST_DELAY, levelFor, TABLES, POTIONS, KILN, WIELD, SCORE, BARRIER, KILN_SHELTER, PICKPOCKET, AGILITY, FOOD, FAMILIARS, ELEMENTAL, CATALYTIC, SKILLS, HUT, SHOP, PORTAL, ROCKS };
+    module2.exports = { CAMP, PENS, PEOPLE, TEMPLATE, SIZE, PLOT, RESERVED, SKILL_PLOTS, OBSTACLES, SHARE, CLAY_LEFT, LOOK_FULL, TEAMS, CLOCK, LEAST, GATHER, FRAGMENTS, PICK_UP, DIFFICULTY, TOOL, LEAST_DELAY, levelFor, TABLES, POTIONS, KILN, WIELD, SCORE, BARRIER, KILN_SHELTER, PICKPOCKET, AGILITY, FOOD, FAMILIARS, ELEMENTAL, CATALYTIC, SKILLS, HUT, SHOP, TENT, YARD, PORTAL, ROCKS };
   }
 });
 
@@ -3959,11 +3962,12 @@ var require_Rules3 = __commonJS({
 var require_Camp = __commonJS({
   "src/sc/Camp.js"(exports2, module2) {
     "use strict";
-    var { CAMP, PENS, HUT, SHOP, PORTAL, ROCKS } = require_Data3();
+    var { CAMP, PENS, HUT, SHOP, TENT, YARD, PORTAL, ROCKS } = require_Data3();
     var Dungeon = require_Dungeon();
     var WALL = 0;
     var CORNER = 2;
     var POST = 3;
+    var HUNG = 5;
     var PLAIN = 10;
     var TILTED = 11;
     var TURNS = { west: 0, north: 1, east: 2, south: 3 };
@@ -3990,43 +3994,59 @@ var require_Camp = __commonJS({
       return [...walls, ...corners(around(area)).map(([side, x, y]) => [own(post), x, y, 0, POST, TURNS[side] + 2 & 3])];
     }
     function pen(area, team) {
-      const { stile } = area, gate = stile.x + 1, look = ["l39734", "l39733"][team], statues = [["l39735", "l39738"], ["l39736", "l39737"]][team];
+      const { stile, gate } = area, out = Math.sign(gate - stile.x), turn = out > 0 ? 3 : 1, before = gate + out;
+      const look = ["l39734", "l39733"][team], statues = [["l39735", "l39738"], ["l39736", "l39737"]][team];
       const fence = ring(area, "l39728", (side, x, y, index, length) => x === gate && y === stile.y ? null : [index === 0 ? "l39731" : index === length - 1 ? "l39732" : "l39728"]);
       return [
         ...fence,
-        [own(area.stiles[0]), stile.x, stile.y, 0, PLAIN, 3],
-        [own(look), gate, stile.y + 1, 0, PLAIN, 3],
-        [own("l39761"), gate, stile.y - 1, 0, PLAIN, 3],
-        [own(statues[0]), gate + 1, area.maxY, 0, PLAIN, 3],
-        [own(statues[1]), gate + 1, area.minY, 0, PLAIN, 1]
+        [own(area.stiles[0]), Math.min(gate, stile.x), stile.y, 0, PLAIN, turn],
+        [own(look), gate, stile.y + 1, 0, PLAIN, turn],
+        [own("l39761"), gate, stile.y - 1, 0, PLAIN, turn],
+        [own(statues[0]), before, area.maxY, 0, PLAIN, turn],
+        [own(statues[1]), before, area.minY, 0, PLAIN, 1]
       ];
     }
+    var HANGINGS = { west: { 0: "l39758", last: "l39758" }, north: { 1: "l39760", last: "l39756" }, east: { 0: "l39756", last: "l39757" }, south: { 0: "l39757", last: "l39760" } };
     function hut(area, inside) {
       const { door, minX, maxX, minY, maxY } = area, frame = /* @__PURE__ */ new Map([[door.y + 2, ["l39742"]], [door.y + 1, ["l39744", POST]], [door.y, ["l39743", POST]], [door.y - 1, ["l39741"]]]);
       const walls = ring(area, "l39739", (_side, x, y) => x === door.x ? frame.get(y) ?? ["l39739"] : ["l39739"]);
-      const beside = /* @__PURE__ */ new Map([[door.y + 2, "l39749"], [door.y - 1, "l39750"]]);
+      const beside = /* @__PURE__ */ new Map([[door.y + 2, "l39749"], [door.y - 1, "l39750"]]), open = (side, y) => side === "west" && (y === door.y || y === door.y + 1);
       const lining = sides(area).flatMap(([side, tiles]) => tiles.slice(1, -1).map(([x, y], index) => {
-        if (side === "west" && (y === door.y || y === door.y + 1)) return null;
+        if (open(side, y)) return null;
         return [own(side === "west" && beside.get(y) || ["l39745", "l39746"][index & 1]), x, y, 0, WALL, TURNS[side]];
       }).filter(Boolean));
+      const hung = sides(area).flatMap(([side, all]) => {
+        const tiles = all.slice(1, -1).filter(([, y]) => !open(side, y)), { last, ...rest } = HANGINGS[side];
+        const row = new Map([...Object.entries(rest).map(([index, alias]) => [Number(index), alias]), [tiles.length - 1, last]]);
+        return tiles.flatMap(([x, y], index) => row.has(index) ? [[own(row.get(index)), x, y, 0, HUNG, TURNS[side]]] : []);
+      });
       const bones = corners(area).map(([side, x, y]) => [own("l39745"), x, y, 0, CORNER, TURNS[side]]);
-      const roof = (x, y, shape, turn) => [own("l39751"), x, y, 1, shape, turn];
+      const posts = [door.y - 1, door.y + 2].map((y) => [own("l39761"), door.x, y, 0, PLAIN, 1]);
+      const roof = (x, y, shape, turn, alias = "l39751") => [own(alias), x, y, 1, shape, turn];
+      const over = (side, y) => side !== "west" ? void 0 : y === door.y + 1 ? "l39754" : y === door.y ? "l39755" : void 0;
       const cover = [
         ...sides(area).flatMap(([side, tiles]) => [
-          ...tiles.slice(1, -1).map(([x, y]) => roof(x, y, SLOPE, TURNS[side] + 2 & 3)),
-          ...tiles.slice(1, -1).map(([x, y]) => roof(x + STEP[side][0], y + STEP[side][1], EAVES, TURNS[side] + 2 & 3))
+          ...tiles.slice(1, -1).map(([x, y]) => roof(x, y, SLOPE, TURNS[side] + 2 & 3, over(side, y))),
+          ...tiles.map(([x, y], index) => roof(x + STEP[side][0], y + STEP[side][1], EAVES, TURNS[side] + 2 & 3, index === 0 ? "l39753" : index === tiles.length - 1 ? "l39752" : over(side, y)))
         ]),
         ...corners(area).map(([side, x, y]) => roof(x, y, ROOF_CORNER, TURNS[side] + 2 & 3)),
         ...range(minX + 1, maxX - 1).flatMap((x) => range(minY + 1, maxY - 1).map((y) => roof(x, y, FLAT, 0)))
       ];
-      return [...walls, ...lining, ...bones, ...inside.map(([alias, x, y, turn]) => [own(alias), x, y, 0, PLAIN, turn]), ...cover];
+      return [...walls, ...lining, ...hung, ...bones, ...posts, ...inside.map(([alias, x, y, turn]) => [own(alias), x, y, 0, PLAIN, turn]), ...cover];
     }
-    var BEDS = [["l39530", 3188, 10004, 0], ["l39530", 3189, 10004, 0], ["l39530", 3190, 10004, 0], ["l39532", 3191, 1e4, 1], ["l39532", 3190, 9999, 0], ["l39531", 3188, 9999, 1], ["l39531", 3187, 9999, 0]];
-    var STORES = [["l39532", 3172, 10005, 2], ["l39532", 3172, 10004, 1], ["l39531", 3171, 10005, 3], ["l39531", 3172, 10002, 1], ["l39532", 3171, 10002, 0]];
+    var BEDS = [["l39530", 3188, 10004, 0], ["l39530", 3189, 10004, 0], ["l39530", 3190, 10004, 0], ["l39532", 3191, 1e4, 1], ["l39532", 3190, 9999, 0], ["l39531", 3188, 9999, 1], ["l39531", 3187, 9999, 0], ["l39763", 3191, 10004, 0], ["l39763", 3191, 10001, 2]];
+    var STORES = [["l39532", 3175, 10004, 2], ["l39532", 3175, 10003, 1], ["l39531", 3174, 10004, 3], ["l39531", 3175, 10001, 1], ["l39532", 3174, 10001, 0], ["l39763", 3173, 10004, 0]];
+    function yard() {
+      const stakes = ["l39727", "l39726", "l39722", "l39725", "l39724", "l39723", "l39721"];
+      const fence = ring(YARD, "l39721", (side, x, y) => side === "east" ? null : [stakes[(x * 3 + y * 5) % stakes.length]]);
+      const inside = [["l39531", 3145, 10015, 2], ["l39532", 3146, 10015, 2], ["l39532", 3145, 10014, 1], ["l39531", 3145, 10011, 0], ["l39532", 3146, 10011, 1], ["l39532", 3148, 10015, 3], ["l39763", 3149, 10011, 0], ["l39763", 3149, 10015, 0]];
+      return [...fence, ...inside.map(([alias, x, y, turn]) => [own(alias), x, y, 0, PLAIN, turn])];
+    }
+    var torches = () => [10004, 10012, 10015].flatMap((y) => [PENS[1].out.x, PENS[0].out.x].map((x) => [own("l39763"), x, y, 0, PLAIN, 0]));
     function portal() {
-      const { middle: { x, y } } = PORTAL, under = -1, post = "l39762", torch = "l39763";
+      const { middle: { x, y } } = PORTAL, under = -1, post = "l39762";
       return [
-        ["l39515", -1, 0, 0, PLAIN, 0],
+        ["l39515", 1, 1, 0, PLAIN, 0],
         ["l39516", 0, -2, 0, PLAIN, 0],
         ["l39518", 0, 0, under, PLAIN, 0],
         ["l39518", 1, 0, under, PLAIN, 0],
@@ -4049,30 +4069,29 @@ var require_Camp = __commonJS({
         [post, 2, 0, 0, PLAIN, 3],
         [post, 2, -1, 0, TILTED, 3],
         [post, -1, -2, 0, PLAIN, 0],
-        [post, 1, -2, 0, PLAIN, 0],
-        [torch, -1, -3, 0, PLAIN, 0],
-        [torch, 3, -3, 0, PLAIN, 0]
-      ].map(([alias, east, north, ...rest]) => [own(alias), x + east, y + north, ...rest]);
+        [post, 1, -2, 0, PLAIN, 0]
+      ].map(([alias, east, north, plane, shape, turn]) => [own(alias), x - east, y - north, plane, shape, turn + 2 & 3]);
     }
-    var TAKEN = (x, y) => x === 3144 && y === 10010;
-    var objects = () => [...PENS.flatMap(pen), ...hut(HUT, BEDS), ...hut(SHOP, STORES), ...portal()].filter(([, x, y]) => !TAKEN(x, y));
-    var tent = { ...around(SHOP), maxY: 10008, roof: true };
+    var TAKEN = (x, y) => x === 3144 && y === 10010 || x === 3157 && y === 10011;
+    var objects = () => [...PENS.flatMap(pen), ...hut(HUT, BEDS), ...hut(SHOP, STORES), ...portal(), ...torches(), ...yard()].filter(([, x, y]) => !TAKEN(x, y));
+    var tent = { ...TENT, roof: true };
     var low = () => [HUT, SHOP].map(around).flatMap(({ minX, maxX, minY, maxY }) => range(minX, maxX + 1).flatMap((x) => range(minY, maxY + 1).map((y) => [x, y, 1, { height: 1 }])));
-    var roofs = () => range(HUT.minX, HUT.maxX).flatMap((x) => range(HUT.minY, HUT.maxY).map((y) => [x, y]));
+    var roofs = () => [HUT, SHOP].flatMap(({ minX, maxX, minY, maxY }) => range(minX, maxX).flatMap((x) => range(minY, maxY).map((y) => [x, y])));
     var DIRT = 63;
     var LIGHT = 64;
     var DARK = 35;
     var STONE = 171;
+    var BLACK = 42;
     var WORN = 2.6;
     var FRAY = 1;
     var PATHS = [
-      [[3166, 10021], [3164, 10015], [3165, 10011], [3165, 9996]],
-      [[3165, 10007], [3162, 10007]],
-      [[3165, 10011], [3172, 10010]],
-      [[3162, 10004], [3168, 10004]],
-      [[3164, 9998], [3161, 1e4], [3161, 10002], [3154, 10002]],
-      [[3154, 10002], [3150, 10005], [3151, 10009], [3151, 10013]],
-      [[3154, 10002], [3154, 9996], [3160, 9990], [3172, 9990], [3182, 9995], [3184, 10002]]
+      [[3166, 10021], [3164, 10015], [3165.5, 10011], [3165.5, 10004]],
+      [[3163, 10008], [3168, 10008]],
+      [[3166, 10004], [3170, 10002]],
+      [[3166, 10012], [3177, 10012], [3179, 10008], [3181, 10002], [3184, 10002]],
+      [[3164, 10004], [3161, 10002], [3154, 10002]],
+      [[3154, 10002], [3151, 10007], [3151, 10013]],
+      [[3154, 10002], [3154, 9996], [3160, 9990], [3172, 9990], [3182, 9995], [3181, 10002]]
     ];
     function toPath(x, y) {
       const far = ([[ax, ay], [bx, by]]) => {
@@ -4087,11 +4106,12 @@ var require_Camp = __commonJS({
       if (rock) return { underlay: DARK, beneath: DIRT };
       const patch = Dungeon.chance(x >> 1, y >> 1), pen2 = PENS.some((one) => on(one, x, y));
       if (pen2) return { overlay: 0, shape: 0, turn: 0, beneath: DIRT, underlay: patch > 0.6 ? LIGHT : DIRT };
-      if (!overlay && toPath(x, y) < WORN + (patch - 0.5) * FRAY) return { underlay: STONE, beneath: DIRT };
-      return { underlay: DIRT, beneath: DIRT };
+      const bare = overlay && overlay !== BLACK && !on(HUT, x, y) ? { overlay: 0, shape: 0, turn: 0 } : {};
+      if (overlay !== BLACK && !on(HUT, x, y) && toPath(x, y) < WORN + (patch - 0.5) * FRAY) return { ...bare, underlay: STONE, beneath: DIRT };
+      return { ...bare, underlay: DIRT, beneath: DIRT };
     }
     var sweep = (x, y) => on(CAMP, x, y) && (toPath(x, y) < 1.5 || Dungeon.chance(x, y, 3) < 0.6);
-    var lay = (api, Maps) => Dungeon.mend(api, Maps, { sweep, rocks: ROCKS, open: [CAMP], cleared: [...[...PENS, HUT, PORTAL].map(around), tent], added: objects(), roofs: roofs(), ground: low(), paint });
+    var lay = (api, Maps) => Dungeon.mend(api, Maps, { sweep, rocks: ROCKS, open: [CAMP], cleared: [...[...PENS, HUT, SHOP, PORTAL, YARD].map(around), tent], added: objects(), roofs: roofs(), ground: low(), paint });
     module2.exports = { lay, objects };
   }
 });
